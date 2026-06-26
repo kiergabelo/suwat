@@ -80,7 +80,9 @@ export class Editor {
         <header>
           <div class="logo">
             <svg width="24" height="24" viewBox="0 0 100 100">
-              <path d="M 20 25 L 35 25 L 50 55 L 65 25 L 80 25 L 80 75 L 70 75 L 70 40 L 55 70 L 45 70 L 30 40 L 30 75 L 20 75 Z" fill="var(--accent)"/>
+              <rect width="100" height="100" rx="22" fill="var(--card)" stroke="var(--line)"/>
+              <path d="M 70 35 Q 70 20 50 20 Q 30 20 30 38 Q 30 52 50 55 Q 72 58 72 72 Q 72 82 52 82 Q 30 82 28 68"
+                fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Suwat</span>
             <span class="subtitle">markdown editor</span>
@@ -95,6 +97,7 @@ export class Editor {
             <button id="btn-copy" title="Copy markdown">Copy</button>
             <button id="btn-export-md" title="Download .md">.md</button>
             <button id="btn-export-html" title="Download .html" class="primary">Export HTML</button>
+            <button id="btn-cheatsheet" title="Markdown formatting guide">? Guide</button>
           </div>
         </header>
 
@@ -129,7 +132,7 @@ export class Editor {
           <div>
             <span id="word-count">0 words</span>
             <span id="char-count">0 chars</span>
-            <span>Ln <span id="ln-count">1</span></span>
+            <span>Ln <span id="ln-count">1</span>, Col <span id="col-count">1</span></span>
           </div>
           <div>
             <span><kbd>Ctrl+S</kbd> export</span>
@@ -141,6 +144,33 @@ export class Editor {
           <ul id="toc-list"></ul>
         </div>
 
+        <div class="cheatsheet-overlay" id="cheatsheet-overlay">
+          <div class="cheatsheet-modal">
+            <div class="cheatsheet-header">
+              <span>Markdown Guide</span>
+              <button id="btn-cheatsheet-close" title="Close">&times;</button>
+            </div>
+            <div class="cheatsheet-body">
+<div class="cs-row"><div class="cs-syntax"><code># Heading 1</code></div><div class="cs-result"><h1>Heading 1</h1></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>## Heading 2</code></div><div class="cs-result"><h2>Heading 2</h2></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>### Heading 3</code></div><div class="cs-result"><h3>Heading 3</h3></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>**bold**</code></div><div class="cs-result"><strong>bold</strong></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>*italic*</code></div><div class="cs-result"><em>italic</em></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>~~strikethrough~~</code></div><div class="cs-result"><del>strikethrough</del></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>[link](https://...)</code></div><div class="cs-result"><a href="#">link</a></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>![alt](image.jpg)</code></div><div class="cs-result">image</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>- item</code></div><div class="cs-result">- item</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>1. item</code></div><div class="cs-result">1. item</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>&gt; quote</code></div><div class="cs-result"><blockquote>quote</blockquote></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>\`inline code\`</code></div><div class="cs-result"><code>inline code</code></div></div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>~~~js / code block / ~~~</code></div><div class="cs-result">code block</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>--- (horizontal rule)</code></div><div class="cs-result"><hr></div></div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>| A | B | / |---|---| / | 1 | 2 |</code></div><div class="cs-result">table</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>- [ ] task</code></div><div class="cs-result"><input type="checkbox" disabled> task</div></div>
+            </div>
+          </div>
+        </div>
+
         <div class="toast" id="toast"></div>
       </div>
     `;
@@ -149,6 +179,7 @@ export class Editor {
     this.bindEvents();
     this.updatePreview();
     this.updateStats();
+    this.updateCursorPosition();
     this.applyViewMode();
   }
 
@@ -177,7 +208,13 @@ export class Editor {
       this.config.onContentChange(this.content);
       this.updatePreview();
       this.updateStats();
+      this.updateCursorPosition();
     });
+
+    // Track cursor position for the status bar.
+    ta.addEventListener("keyup", () => this.updateCursorPosition());
+    ta.addEventListener("click", () => this.updateCursorPosition());
+    ta.addEventListener("select", () => this.updateCursorPosition());
 
     // Tab key inserts spaces.
     ta.addEventListener("keydown", (e) => {
@@ -231,6 +268,19 @@ export class Editor {
     document.getElementById("btn-export-md")?.addEventListener("click", () => this.exportMarkdown());
     document.getElementById("btn-export-html")?.addEventListener("click", () => this.exportHTML());
 
+    // Cheatsheet modal.
+    document.getElementById("btn-cheatsheet")?.addEventListener("click", () => {
+      document.getElementById("cheatsheet-overlay")?.classList.add("open");
+    });
+    document.getElementById("btn-cheatsheet-close")?.addEventListener("click", () => {
+      document.getElementById("cheatsheet-overlay")?.classList.remove("open");
+    });
+    document.getElementById("cheatsheet-overlay")?.addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) {
+        (e.currentTarget as HTMLElement).classList.remove("open");
+      }
+    });
+
     // Detect mobile on resize.
     window.addEventListener("resize", () => {
       if (window.innerWidth > 768) {
@@ -266,11 +316,22 @@ export class Editor {
     const text = this.content;
     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
     const chars = text.length;
-    const lines = text.split("\n").length;
     this.elements.wordCount!.textContent = `${words} words`;
     this.elements.charCount!.textContent = `${chars} chars`;
-    const ln = document.getElementById("ln-count");
-    if (ln) ln.textContent = String(lines);
+  }
+
+  private updateCursorPosition() {
+    const ta = this.elements.textarea;
+    if (!ta) return;
+    const pos = ta.selectionStart;
+    const textUntilCursor = ta.value.substring(0, pos);
+    const lines = textUntilCursor.split("\n");
+    const ln = lines.length;
+    const col = (lines[lines.length - 1]?.length ?? 0) + 1;
+    const lnEl = document.getElementById("ln-count");
+    if (lnEl) lnEl.textContent = String(ln);
+    const colEl = document.getElementById("col-count");
+    if (colEl) colEl.textContent = String(col);
   }
 
   private updateTOC() {
