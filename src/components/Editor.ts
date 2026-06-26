@@ -93,11 +93,13 @@ export class Editor {
               <option value="editor">Editor only</option>
               <option value="preview">Preview only</option>
             </select>
+            <button id="btn-import" title="Import a file (.md, .txt, .html, .docx, .pdf, .rtf)">Import</button>
             <button id="btn-toc" title="Table of contents">TOC</button>
             <button id="btn-copy" title="Copy markdown">Copy</button>
+            <button id="btn-cheatsheet" title="Markdown formatting guide">? Guide</button>
             <button id="btn-export-md" title="Download .md">.md</button>
             <button id="btn-export-html" title="Download .html" class="primary">Export HTML</button>
-            <button id="btn-cheatsheet" title="Markdown formatting guide">? Guide</button>
+            <input type="file" id="import-file" accept=".md,.txt,.html,.docx,.pdf,.rtf" class="hidden" />
           </div>
         </header>
 
@@ -151,22 +153,49 @@ export class Editor {
               <button id="btn-cheatsheet-close" title="Close">&times;</button>
             </div>
             <div class="cheatsheet-body">
+<div class="cs-section">Headings</div>
 <div class="cs-row"><div class="cs-syntax"><code># Heading 1</code></div><div class="cs-result"><h1>Heading 1</h1></div></div>
 <div class="cs-row"><div class="cs-syntax"><code>## Heading 2</code></div><div class="cs-result"><h2>Heading 2</h2></div></div>
 <div class="cs-row"><div class="cs-syntax"><code>### Heading 3</code></div><div class="cs-result"><h3>Heading 3</h3></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>#### Heading 4</code></div><div class="cs-result"><strong style="font-size:0.9rem">Heading 4</strong></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>##### Heading 5</code></div><div class="cs-result"><strong style="font-size:0.85rem">Heading 5</strong></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>###### Heading 6</code></div><div class="cs-result"><strong style="font-size:0.8rem">Heading 6</strong></div></div>
+
+<div class="cs-section">Text Styles</div>
 <div class="cs-row"><div class="cs-syntax"><code>**bold**</code></div><div class="cs-result"><strong>bold</strong></div></div>
 <div class="cs-row"><div class="cs-syntax"><code>*italic*</code></div><div class="cs-result"><em>italic</em></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>***bold + italic***</code></div><div class="cs-result"><strong><em>bold + italic</em></strong></div></div>
 <div class="cs-row"><div class="cs-syntax"><code>~~strikethrough~~</code></div><div class="cs-result"><del>strikethrough</del></div></div>
-<div class="cs-row"><div class="cs-syntax"><code>[link](https://...)</code></div><div class="cs-result"><a href="#">link</a></div></div>
-<div class="cs-row"><div class="cs-syntax"><code>![alt](image.jpg)</code></div><div class="cs-result">image</div></div>
-<div class="cs-row"><div class="cs-syntax"><code>- item</code></div><div class="cs-result">- item</div></div>
-<div class="cs-row"><div class="cs-syntax"><code>1. item</code></div><div class="cs-result">1. item</div></div>
-<div class="cs-row"><div class="cs-syntax"><code>&gt; quote</code></div><div class="cs-result"><blockquote>quote</blockquote></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>==highlight==</code></div><div class="cs-result"><mark>highlight</mark></div></div>
 <div class="cs-row"><div class="cs-syntax"><code>\`inline code\`</code></div><div class="cs-result"><code>inline code</code></div></div>
-<div class="cs-row cs-multiline"><div class="cs-syntax"><code>~~~js / code block / ~~~</code></div><div class="cs-result">code block</div></div>
-<div class="cs-row"><div class="cs-syntax"><code>--- (horizontal rule)</code></div><div class="cs-result"><hr></div></div>
-<div class="cs-row cs-multiline"><div class="cs-syntax"><code>| A | B | / |---|---| / | 1 | 2 |</code></div><div class="cs-result">table</div></div>
-<div class="cs-row"><div class="cs-syntax"><code>- [ ] task</code></div><div class="cs-result"><input type="checkbox" disabled> task</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>\*escape\* asterisks</code></div><div class="cs-result">*escape* asterisks</div></div>
+
+<div class="cs-section">Links &amp; Images</div>
+<div class="cs-row"><div class="cs-syntax"><code>[link](https://...)</code></div><div class="cs-result"><a href="#">link</a></div></div>
+<div class="cs-row"><div class="cs-syntax"><code>![alt text](image.jpg)</code></div><div class="cs-result">[image]</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>Auto-link: &lt;https://...&gt;</code></div><div class="cs-result"><a href="#">https://...</a></div></div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>Reference: [text][1]<br>[1]: https://...</code></div><div class="cs-result"><a href="#">text</a></div></div>
+
+<div class="cs-section">Lists</div>
+<div class="cs-row"><div class="cs-syntax"><code>- unordered item</code></div><div class="cs-result">&bull; unordered item</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>* unordered item</code></div><div class="cs-result">&bull; unordered item</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>1. ordered item</code></div><div class="cs-result">1. ordered item</div></div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>- item 1<br>  - nested item<br>- item 2</code></div><div class="cs-result">nested list</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>- [x] done task</code></div><div class="cs-result"><input type="checkbox" checked disabled> done task</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>- [ ] todo task</code></div><div class="cs-result"><input type="checkbox" disabled> todo task</div></div>
+
+<div class="cs-section">Blocks</div>
+<div class="cs-row"><div class="cs-syntax"><code>&gt; blockquote</code></div><div class="cs-result"><blockquote>blockquote</blockquote></div></div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>~~~js / code block / ~~~</code></div><div class="cs-result">code block (syntax highlighted)</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>--- or ***</code></div><div class="cs-result"><hr></div></div>
+
+<div class="cs-section">Tables</div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>| Col A | Col B |<br>|-------|-------|<br>| 1     | 2     |</code></div><div class="cs-result">table</div></div>
+<div class="cs-row cs-multiline"><div class="cs-syntax"><code>| Left | Center | Right |<br>|:-----|:------:|------:|<br>| L    |   C    |    R |</code></div><div class="cs-result">aligned table</div></div>
+
+<div class="cs-section">Other</div>
+<div class="cs-row"><div class="cs-syntax"><code>Use \ in front of: #, *, -, _, [, ], etc.</code></div><div class="cs-result">escape special chars</div></div>
+<div class="cs-row"><div class="cs-syntax"><code>Press Tab for 2 spaces</code></div><div class="cs-result">tab indent</div></div>
             </div>
           </div>
         </div>
@@ -281,6 +310,51 @@ export class Editor {
       }
     });
 
+    // Import file.
+    document.getElementById("btn-import")?.addEventListener("click", () => {
+      document.getElementById("import-file")?.click();
+    });
+    document.getElementById("import-file")?.addEventListener("change", async (e) => {
+      const input = e.target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (file) {
+        try {
+          this.showToast(`Importing ${file.name}...`);
+          const markdown = await this.importFile(file);
+          this.elements.textarea!.value = markdown;
+          this.content = markdown;
+          this.config.onContentChange(markdown);
+          this.updatePreview();
+          this.updateStats();
+          this.updateCursorPosition();
+          this.showToast(`Imported ${file.name}`);
+        } catch (err) {
+          this.showToast(`Import failed: ${(err as Error).message}`);
+        }
+      }
+      input.value = "";
+    });
+
+    // Mirrored scrolling.
+    const editorScroll = this.elements.textarea!;
+    const previewScroll = this.elements.preview!.parentElement!;
+    let scrolling = false;
+
+    const syncScroll = (source: HTMLElement, target: HTMLElement) => {
+      if (scrolling) return;
+      scrolling = true;
+      const sourceMax = source.scrollHeight - source.clientHeight;
+      const targetMax = target.scrollHeight - target.clientHeight;
+      if (sourceMax > 0 && targetMax > 0) {
+        const ratio = source.scrollTop / sourceMax;
+        target.scrollTop = ratio * targetMax;
+      }
+      requestAnimationFrame(() => { scrolling = false; });
+    };
+
+    editorScroll.addEventListener("scroll", () => syncScroll(editorScroll, previewScroll));
+    previewScroll.addEventListener("scroll", () => syncScroll(previewScroll, editorScroll));
+
     // Detect mobile on resize.
     window.addEventListener("resize", () => {
       if (window.innerWidth > 768) {
@@ -291,6 +365,79 @@ export class Editor {
         this.applyViewMode();
       }
     });
+  }
+
+  private async importFile(file: File): Promise<string> {
+    const name = file.name.toLowerCase();
+    const ext = name.substring(name.lastIndexOf(".") + 1);
+
+    // .md / .markdown — direct import.
+    if (ext === "md" || ext === "markdown") {
+      return await file.text();
+    }
+
+    // .txt — plain text, wrap in paragraphs.
+    if (ext === "txt") {
+      const text = await file.text();
+      return text.split("\n\n").map((p) => p.trim()).filter(Boolean).join("\n\n");
+    }
+
+    // .html / .htm — convert HTML to markdown via turndown.
+    if (ext === "html" || ext === "htm") {
+      const html = await file.text();
+      const { default: TurndownService } = await import("turndown");
+      const turndown = new TurndownService({
+        headingStyle: "atx",
+        codeBlockStyle: "fenced",
+        bulletListMarker: "-",
+      });
+      return turndown.turndown(html);
+    }
+
+    // .docx — extract via mammoth → HTML → turndown.
+    if (ext === "docx") {
+      const arrayBuffer = await file.arrayBuffer();
+      // @ts-ignore — mammoth has no browser type declarations
+      const mammoth = await import("mammoth/mammoth.browser");
+      const { default: TurndownService } = await import("turndown");
+      const { value: html } = await mammoth.convertToHtml({ arrayBuffer });
+      const turndown = new TurndownService({
+        headingStyle: "atx",
+        codeBlockStyle: "fenced",
+        bulletListMarker: "-",
+      });
+      return turndown.turndown(html);
+    }
+
+    // .pdf — extract text via pdfjs-dist, format as markdown.
+    if (ext === "pdf") {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdfjs = await import("pdfjs-dist");
+      const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+      let text = "";
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const strings = content.items.map((item: any) => item.str).join(" ");
+        text += strings + "\n\n---\n\n";
+      }
+      // Heuristic: double newlines between paragraphs.
+      return text.replace(/\s{3,}/g, "\n\n").trim();
+    }
+
+    // .rtf — strip RTF control words, keep plain text.
+    if (ext === "rtf") {
+      const text = await file.text();
+      return text
+        .replace(/\\par[d]?/g, "\n\n")
+        .replace(/\\tab/g, "\t")
+        .replace(/\\[a-z]+-?\d+ ?/gi, "")
+        .replace(/[{}]/g, "")
+        .replace(/\\\*/g, "*")
+        .trim();
+    }
+
+    throw new Error(`Unsupported file type: .${ext}. Supported: .md, .txt, .html, .docx, .pdf, .rtf`);
   }
 
   private updatePreview() {
