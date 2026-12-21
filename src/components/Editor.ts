@@ -15,6 +15,7 @@ import java from "highlight.js/lib/languages/java";
 import yaml from "highlight.js/lib/languages/yaml";
 import markdown from "highlight.js/lib/languages/markdown";
 import { saveViewMode, loadViewMode } from "../main";
+import { rtfToText } from "../rtf";
 
 // Register only common languages — keeps the bundle under 100KB gzipped.
 hljs.registerLanguage("javascript", javascript);
@@ -37,6 +38,27 @@ hljs.registerLanguage("markdown", markdown);
 marked.setOptions({
   breaks: true,
   gfm: true,
+});
+
+// ==text== renders as <mark>; marked has no built-in syntax for it.
+marked.use({
+  extensions: [{
+    name: "highlight",
+    level: "inline",
+    start: (src) => src.indexOf("=="),
+    tokenizer(src) {
+      const match = /^==(?=\S)([^\n]*?\S)==(?!=)/.exec(src);
+      if (!match) return undefined;
+      return {
+        type: "highlight",
+        raw: match[0],
+        tokens: this.lexer.inlineTokens(match[1] ?? ""),
+      };
+    },
+    renderer(token) {
+      return `<mark>${this.parser.parseInline(token.tokens ?? [])}</mark>`;
+    },
+  }],
 });
 
 interface EditorConfig {
@@ -99,7 +121,7 @@ export class Editor {
             <button id="btn-cheatsheet" title="Markdown formatting guide">? Guide</button>
             <button id="btn-export-md" title="Download .md">.md</button>
             <button id="btn-export-html" title="Download .html" class="primary">Export HTML</button>
-            <input type="file" id="import-file" accept=".md,.txt,.html,.docx,.pdf,.rtf" class="hidden" />
+            <input type="file" id="import-file" accept=".md,.markdown,.txt,.html,.htm,.docx,.pdf,.rtf" class="hidden" />
           </div>
         </header>
 
@@ -412,29 +434,26 @@ export class Editor {
     // .pdf — extract text via pdfjs-dist, format as markdown.
     if (ext === "pdf") {
       const arrayBuffer = await file.arrayBuffer();
-      const pdfjs = await import("pdfjs-dist");
+      const [pdfjs, { default: workerUrl }] = await Promise.all([
+        import("pdfjs-dist/legacy/build/pdf.mjs"),
+        import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),
+      ]);
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
       const pdf = await pdfjs.getDocument({ data: arrayBuffer }).promise;
-      let text = "";
+      const pages: string[] = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
         const strings = content.items.map((item: any) => item.str).join(" ");
-        text += strings + "\n\n---\n\n";
+        // Heuristic: a wide gap marks a new paragraph.
+        pages.push(strings.replace(/\s{3,}/g, "\n\n").trim());
       }
-      // Heuristic: double newlines between paragraphs.
-      return text.replace(/\s{3,}/g, "\n\n").trim();
+      return pages.join("\n\n---\n\n");
     }
 
-    // .rtf — strip RTF control words, keep plain text.
+    // .rtf — plain text only.
     if (ext === "rtf") {
-      const text = await file.text();
-      return text
-        .replace(/\\par[d]?/g, "\n\n")
-        .replace(/\\tab/g, "\t")
-        .replace(/\\[a-z]+-?\d+ ?/gi, "")
-        .replace(/[{}]/g, "")
-        .replace(/\\\*/g, "*")
-        .trim();
+      return rtfToText(await file.text());
     }
 
     throw new Error(`Unsupported file type: .${ext}. Supported: .md, .txt, .html, .docx, .pdf, .rtf`);
